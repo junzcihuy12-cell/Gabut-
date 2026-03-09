@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HYDRA - Terminal Access</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            font-family: 'Courier New', monospace;
+            height: 100vh;
+            overflow: hidden;
+            color: #00ff00;
+        }
+
+        /* Matrix Rain Canvas */
+        #matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        /* Container Utama */
+        .container {
+            position: relative;
+            z-index: 1;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: transparent;
+        }
+
+        /* Terminal Box */
+        .terminal {
+            width: 800px;
+            max-width: 90%;
+            background: rgba(10, 10, 10, 0.95);
+            border: 2px solid #00ff00;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3),
+                        0 0 60px rgba(0, 255, 0, 0.1),
+                        inset 0 0 20px rgba(0, 255, 0, 0.2);
+            animation: glowPulse 3s infinite;
+        }
+
+        /* Terminal Header */
+        .terminal-header {
+            background: #1a1a1a;
+            padding: 12px 20px;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            border-bottom: 1px solid #00ff00;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .dot-red { background: #ff5f56; }
+        .dot-yellow { background: #ffbd2e; }
+        .dot-green { background: #27c93f; }
+
+        .terminal-title {
+            color: #00ff00;
+            font-size: 14px;
+            margin-left: 10px;
+            opacity: 0.8;
+            letter-spacing: 1px;
+        }
+
+        .terminal-title::before {
+            content: "⏣";
+            margin-right: 8px;
+            color: #00ff00;
+        }
+
+        /* Terminal Body */
+        .terminal-body {
+            padding: 30px;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* ASCII Art */
+        .ascii-art {
+            color: #00ff00;
+            font-size: 12px;
+            line-height: 1.2;
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px #00ff00;
+            animation: flicker 2s infinite;
+            white-space: pre;
+            overflow-x: auto;
+        }
+
+        /* Welcome Text */
+        .welcome-text {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .glitch-text {
+            font-size: 48px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #00ff00;
+            text-shadow: 
+                2px 2px 0 #ff0000,
+                -2px -2px 0 #0000ff;
+            animation: glitch 1s infinite;
+            letter-spacing: 5px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #00ff00;
+            opacity: 0.8;
+            letter-spacing: 3px;
+            animation: blink 2s infinite;
+        }
+
+        /* Typing Animation */
+        .typing-container {
+            margin: 30px 0;
+            text-align: center;
+        }
+
+        .typing-text {
+            font-size: 16px;
+            color: #00ff00;
+            border-right: 2px solid #00ff00;
+            white-space: nowrap;
+            overflow: hidden;
+            display: inline-block;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background: #1a1a1a;
+            height: 30px;
+            border-radius: 5px;
+            margin: 20px 0;
+            overflow: hidden;
+            border: 1px solid #00ff00;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00cc00);
+            width: 0%;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(255, 255, 255, 0.2), 
+                transparent);
+            animation: shine 1.5s infinite;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 5px;
+            font-size: 14px;
+            color: #00ff00;
+        }
+
+        /* Status List */
+        .status-list {
+            margin: 20px 0;
+            font-size: 14px;
+        }
+
+        .status-item {
+            margin: 10px 0;
+            opacity: 0;
+            animation: fadeInUp 0.5s forwards;
+        }
+
+        .status-item:nth-child(1) { animation-delay: 1s; }
+        .status-item:nth-child(2) { animation-delay: 1.5s; }
+        .status-item:nth-child(3) { animation-delay: 2s; }
+        .status-item:nth-child(4) { animation-delay: 2.5s; }
+        .status-item:nth-child(5) { animation-delay: 3s; }
+
+        .status-label {
+            color: #00ff00;
+            display: inline-block;
+            width: 120px;
+        }
+
+        .status-value {
+            color: #ffffff;
+        }
+
+        .status-value.success { color: #00ff00; }
+        .status-value.warning { color: #ffff00; }
+
+        /* Access Button */
+        .access-button {
+            text-align: center;
+            margin: 30px 0 10px;
+        }
+
+        .btn-access {
+            background: transparent;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s;
+            border-radius: 5px;
+        }
+
+        .btn-access:hover {
+            background: #00ff00;
+            color: #000000;
+            box-shadow: 0 0 30px #00ff00;
+            transform: scale(1.05);
+        }
+
+        .btn-access:active {
+            transform: scale(0.95);
+        }
+
+        /* Footer */
+        .terminal-footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 12px;
+            color: #00ff00;
+            opacity: 0.5;
+        }
+
+        /* Animations */
+        @keyframes glowPulse {
+            0%, 100% { box-shadow: 0 0 30px rgba(0, 255, 0, 0.3), 0 0 60px rgba(0, 255, 0, 0.1), inset 0 0 20px rgba(0, 255, 0, 0.2); }
+            50% { box-shadow: 0 0 50px rgba(0, 255, 0, 0.5), 0 0 80px rgba(0, 255, 0, 0.2), inset 0 0 30px rgba(0, 255, 0, 0.3); }
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: skew(0deg, 0deg); opacity: 1; }
+            95% { transform: skew(5deg, -5deg); opacity: 0.8; }
+            96% { transform: skew(-5deg, 5deg); }
+            97% { transform: skew(3deg, -3deg); }
+            98% { transform: skew(-3deg, 3deg); }
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #00ff00; }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .terminal-body { padding: 20px; }
+            .glitch-text { font-size: 30px; }
+            .ascii-art { font-size: 8px; }
+            .status-label { width: 100px; }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ff00;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00cc00;
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Rain Canvas -->
+    <canvas id="matrix"></canvas>
+
+    <!-- Main Container -->
+    <div class="container">
+        <div class="terminal">
+            <div class="terminal-header">
+                <div class="terminal-dots">
+                    <div class="dot dot-red"></div>
+                    <div class="dot dot-yellow"></div>
+                    <div class="dot dot-green"></div>
+                </div>
+                <div class="terminal-title">hydra@access:~$</div>
+            </div>
+
+            <div class="terminal-body">
+                <!-- ASCII Art -->
+                <div class="ascii-art">
+                    ╔═══════════════════════════════════════╗
+                    ║  ██╗  ██╗██╗   ██╗██████╗ ██████╗   ║
+                    ║  ██║  ██║╚██╗ ██╔╝██╔══██╗██╔══██╗  ║
+                    ║  ███████║ ╚████╔╝ ██║  ██║██████╔╝  ║
+                    ║  ██╔══██║  ╚██╔╝  ██║  ██║██╔══██╗  ║
+                    ║  ██║  ██║   ██║   ██████╔╝██║  ██║  ║
+                    ║  ╚═╝  ╚═╝   ╚═╝   ╚═════╝ ╚═╝  ╚═╝  ║
+                    ╚═══════════════════════════════════════╝
+                </div>
+
+                <!-- Welcome Text -->
+                <div class="welcome-text">
+                    <div class="glitch-text">SELAMAT DATANG</div>
+                    <div class="subtitle">DI HYDRA SECURE TERMINAL</div>
+                </div>
+
+                <!-- Typing Animation -->
+                <div class="typing-container">
+                    <span class="typing-text">> Initializing secure connection...</span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="progress-container">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="progress-text" id="progressText">0% - Loading...</div>
+
+                <!-- Status List -->
+                <div class="status-list" id="statusList">
+                    <div class="status-item">
+                        <span class="status-label">> SYSTEM:</span>
+                        <span class="status-value" id="systemStatus">Initializing...</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">> ENCRYPTION:</span>
+                        <span class="status-value" id="encryptionStatus">AES-256-GCM</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">> FIREWALL:</span>
+                        <span class="status-value" id="firewallStatus">ACTIVE</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">> ACCESS LEVEL:</span>
+                        <span class="status-value" id="accessStatus">CLASSIFIED</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">> NETWORK:</span>
+                        <span class="status-value" id="networkStatus">SECURE</span>
+                    </div>
+                </div>
+
+                <!-- Access Button -->
+                <div class="access-button">
+                    <button class="btn-access" id="enterBtn" onclick="enterSystem()">ENTER SYSTEM</button>
+                </div>
+
+                <!-- Footer -->
+                <div class="terminal-footer">
+                    ⚡ HYDRA v2.0 - Engineered by RianModss ⚡
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Matrix Rain Effect
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%+-/~{[|`]}";
+        const matrixArray = matrix.split("");
+
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+
+        const drops = [];
+        for(let x = 0; x < columns; x++) {
+            drops[x] = 1;
+        }
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#00ff00';
+            ctx.font = fontSize + 'px monospace';
+
+            for(let i = 0; i < drops.length; i++) {
+                const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 35);
+
+        // Progress Bar Animation
+        let progress = 0;
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+        const systemStatus = document.getElementById('systemStatus');
+        const encryptionStatus = document.getElementById('encryptionStatus');
+        const firewallStatus = document.getElementById('firewallStatus');
+        const accessStatus = document.getElementById('accessStatus');
+        const networkStatus = document.getElementById('networkStatus');
+        const enterBtn = document.getElementById('enterBtn');
+
+        // Disable button initially
+        enterBtn.disabled = true;
+        enterBtn.style.opacity = '0.5';
+        enterBtn.style.cursor = 'not-allowed';
+
+        const statusMessages = [
+            { system: 'CHECKING', encryption: 'AES-256-GCM', firewall: 'INITIALIZING', access: 'VERIFYING', network: 'SCANNING' },
+            { system: 'LOADING', encryption: 'AES-256-GCM', firewall: 'CONFIGURING', access: 'AUTHENTICATING', network: 'CONNECTING' },
+            { system: 'INITIALIZING', encryption: 'AES-256-GCM', firewall: 'OPTIMIZING', access: 'GRANTING', network: 'ESTABLISHING' },
+            { system: 'RUNNING', encryption: 'AES-256-GCM', firewall: 'ACTIVE', access: 'ADMIN', network: 'SECURE' },
+            { system: 'READY', encryption: 'AES-256-GCM', firewall: 'ACTIVE', access: 'ADMIN', network: 'SECURE' }
+        ];
+
+        function updateProgress() {
+            if(progress < 100) {
+                progress += Math.random() * 3 + 1;
+                if(progress > 100) progress = 100;
+                
+                progressBar.style.width = progress + '%';
+                progressText.innerText = Math.floor(progress) + '% - System initialization...';
+
+                // Update status berdasarkan progress
+                let index = Math.floor(progress / 25);
+                if(index > 4) index = 4;
+                
+                systemStatus.innerText = statusMessages[index].system;
+                systemStatus.className = 'status-value ' + (index > 2 ? 'success' : 'warning');
+                
+                encryptionStatus.innerText = statusMessages[index].encryption;
+                firewallStatus.innerText = statusMessages[index].firewall;
+                accessStatus.innerText = statusMessages[index].access;
+                networkStatus.innerText = statusMessages[index].network;
+
+                if(progress < 100) {
+                    setTimeout(updateProgress, Math.random() * 200 + 100);
+                } else {
+                    progressText.innerText = '100% - System ready!';
+                    systemStatus.innerText = 'READY';
+                    systemStatus.className = 'status-value success';
+                    
+                    // Enable button
+                    enterBtn.disabled = false;
+                    enterBtn.style.opacity = '1';
+                    enterBtn.style.cursor = 'pointer';
+                    
+                    // Update typing text
+                    document.querySelector('.typing-text').innerHTML = '> Access granted. Welcome, Admin.';
+                }
+            }
+        }
+
+        // Start progress after page load
+        window.onload = function() {
+            setTimeout(updateProgress, 1000);
+            
+            // Randomize typing text
+            const texts = [
+                '> Establishing secure channel...',
+                '> Bypassing firewall...',
+                '> Decrypting security protocols...',
+                '> Authenticating credentials...',
+                '> Loading HYDRA core...'
+            ];
+            
+            let textIndex = 0;
+            setInterval(() => {
+                if(progress < 100) {
+                    document.querySelector('.typing-text').innerHTML = texts[textIndex];
+                    textIndex = (textIndex + 1) % texts.length;
+                }
+            }, 2000);
+        };
+
+        // Enter System Function
+        function enterSystem() {
+            // Animasi masuk ke sistem
+            document.querySelector('.terminal').style.transform = 'scale(0.95)';
+            document.querySelector('.terminal').style.opacity = '0.5';
+            document.querySelector('.terminal').style.transition = 'all 0.5s';
+            
+            setTimeout(() => {
+                document.querySelector('.terminal').style.transform = 'scale(1)';
+                document.querySelector('.terminal').style.opacity = '1';
+                
+                // Ganti konten dengan menu utama
+                document.querySelector('.terminal-body').innerHTML = `
+                    <div class="ascii-art">
+                        ╔═══════════════════════════════════════╗
+                        ║         ACCESS GRANTED                ║
+                        ║    WELCOME TO HYDRA SYSTEM            ║
+                        ╚═══════════════════════════════════════╝
+                    </div>
+                    
+                    <div class="welcome-text">
+                        <div class="glitch-text">SYSTEM READY</div>
+                        <div class="subtitle">Admin access level confirmed</div>
+                    </div>
+                    
+                    <div class="status-list">
+                        <div class="status-item">
+                            <span class="status-label">> USER:</span>
+                            <span class="status-value success">ADMIN</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">> DEVICE:</span>
+                            <span class="status-value success">${navigator.platform}</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="statu
